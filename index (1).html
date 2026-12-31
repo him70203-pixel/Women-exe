@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>WOMEN.EXE</title>
+<meta name="claude:search" content="A comedy detective lab for overanalysing confusing social interactions. Paste a message or describe a moment and get a mock case report with made-up probabilities, a verdict and an overthinking level. Dark classified-file look.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#141d27;--panel:#1e2a37;--ink:#e6edf0;--folder:#d9bd82;--paper:#ece6d3;--dark:#22201b;--red:#d2443a;--mint:#8fd6c0;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg) radial-gradient(#ffffff0d 1px,transparent 1px) 0 0/14px 14px;color:var(--ink);font:16px/1.55 'IBM Plex Sans',sans-serif}
+main{max-width:780px;margin:auto;padding:20px 14px 50px}
+h1,h2,h3,.tw{font-family:'Special Elite',monospace;font-weight:400}
+h1{font-size:clamp(2.6rem,12vw,5rem);margin:0;line-height:1}
+h2{margin:0 0 6px}h3{margin:18px 0 4px;font-size:1.1rem}
+.warn{border:2px solid var(--red);padding:8px 12px;margin:14px 0;background:repeating-linear-gradient(45deg,#d2443a22 0 10px,transparent 10px 20px)}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin-top:18px}
+button{font:600 .9rem 'IBM Plex Sans',sans-serif;cursor:pointer;border:0;padding:9px 13px;background:var(--panel);color:var(--ink);border-radius:3px}
+nav button{border-radius:9px 9px 0 0}
+nav button[aria-selected=true]{background:var(--folder);color:var(--dark)}
+button.go{background:var(--red);color:#fff;margin-top:10px}
+:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.box{background:var(--panel);border-top:4px solid var(--folder);padding:18px}
+textarea,input,select{width:100%;font:inherit;background:var(--bg);color:var(--ink);border:1px solid #62788c;padding:9px;margin-top:6px}
+textarea{min-height:90px}
+label.c{display:inline-block;margin:4px 12px 4px 0}label.c input{width:auto;margin-right:5px}
+.paper{background:var(--paper);color:var(--dark);padding:20px;margin-top:18px;box-shadow:6px 6px 0 #0006;overflow-wrap:anywhere}
+.paper ul{padding-left:20px;margin:4px 0}
+.meter{height:12px;background:#0002;margin:2px 0 8px}.meter i{display:block;height:100%;background:var(--red)}
+.stamp{display:inline-block;border:4px double var(--red);color:#a52a22;padding:8px 14px;transform:rotate(-2deg);font-size:1.25rem;margin:8px 0}
+.r{background:#000;color:#000;cursor:pointer;padding:0 4px;border:0;font:inherit}.r.open{color:#fff}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+</style>
+<main>
+<h1>WOMEN.EXE</h1>
+<p class="tw">Understanding Women (Probably Impossible)</p>
+<div class="warn"><b>TOP SECRET. Clearance level: Has Re-Read The Chat 14 Times.</b> All probabilities are made up. No one can decode a person from one text. The only validated method is asking her.</div>
+<button id="snd" aria-pressed="true">Sound: on</button>
+<nav id="nav" role="tablist"></nav>
+<section class="box" id="box"></section>
+<div id="out" aria-live="polite"></div>
+</main>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pick=a=>a[Math.random()*a.length|0],rnd=(a,b)=>a+(Math.random()*(b-a+1)|0),some=(a,n)=>[...a].sort(()=>Math.random()-.5).slice(0,n);
+const VERDICTS=["BRO, WHAT DOES THIS EVEN MEAN?","Insufficient data. Consult the council.","She might be flirting. Or she might just be hungry.","Case reopened.","Congratulations. You have successfully overthought a full stop.","This investigation has exceeded human intelligence."];
+const CUES=[
+[/^\s*(k|kk|ok|okay)\W*$/i,"A reply of 4 characters or fewer was detected","She agrees. That is the whole event."],
+[/\.\s*$/,"A full stop. Deliberate punctuation in a lawless medium","She finished her sentence, like a person who went to school"],
+[/h(a){1,}h|lol|lmao|😂|🤣/i,"Laughter markers recovered","Something was funny. Possibly even you"],
+[/h+m+/i,"An extended “hmm” was intercepted","She is thinking, or typing while eating"],
+[/miss(ed)? (you|u)/i,"The phrase “miss you” is on the premises","She may, shockingly, miss you"],
+[/busy|later|tired|sleep|gtg|brb/i,"Availability disclaimer filed","She is busy or tired, a condition known to affect humans"],
+[/\?/,"A question mark: she requested information","She would like an answer (radical theory)"],
+[/[❤😘🥰😍]|💕|😊/u,"Affectionate symbols at the scene","Warmth. Could be romantic, could be how she texts her aunt"],
+[/fine|nothing|whatever/i,"High-risk vocabulary: “fine / nothing / whatever”","Something may be up. Ask kindly, once"],
+[/bro|bhai|bhaiya/i,"Sibling-grade terminology found","The evidence points firmly toward friendship"],
+[/you|u\b/i,"You are personally mentioned","The message is, at minimum, addressed to you"]];
+const EXPL=["She meant exactly what she said","She was replying while doing three other things","Friendly, because she is a friendly person","Light teasing to see if you survive it","Mild interest, not yet ratified by any committee","Autocorrect is running its own operation","She wants to talk and picked a small opening","She is just hungry"];
+const EVID=["Timestamp examined under UV light","Your heart rate rose to government-reportable levels","Three friends consulted, four opinions returned","Screenshot taken, zoomed, and zoomed again","A witness (your friend) says “bro, it’s nothing”","Typing bubble appeared, vanished, then reappeared","Zero forensic link between emoji choice and destiny"];
+const redact=()=>`<button class="r" onclick="this.classList.add('open')" aria-label="Reveal redacted text">${pick(["she was eating","nobody knows","ask her, genius","the Wi-Fi did it"])}</button>`;
+const caseNo=()=>"WX-"+rnd(1000,9999)+"-"+pick(["OMEGA","HMM","SEEN","BRO"]);
+const meter=(n,v)=>`<div>${esc(n)}: <b>${v}%</b></div><div class="meter"><i style="width:${v}%"></i></div>`;
+const list=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+function report(title,text,o={}){
+const hit=CUES.filter(c=>c[0].test(text.trim()));
+const ev=[...(o.ev||[]),...hit.map(c=>c[1]),...some(EVID,2)].slice(0,6);
+const ex=o.ex||[...hit.map(c=>c[2]),...some(EXPL,3)].slice(0,4);
+const probs=o.probs||[["She meant what she said",rnd(45,80)],["Secret hidden meaning",rnd(3,30)],["Snack-related factors",rnd(10,95)]];
+return `<article class="paper"><div class="tw">Case ${caseNo()}. Classification: ${redact()}</div><h2>${esc(title)}</h2>${text?`<p><em>Exhibit A: “${esc(text.slice(0,300))}”</em></p>`:''}
+<h3>Evidence collected</h3>${list(ev)}<h3>Possible explanations</h3>${list(ex)}
+<h3>Probability estimates (not real statistics)</h3>${probs.map(p=>meter(...p)).join('')}
+<h3>Detective’s verdict</h3><div class="stamp tw">${o.verdict||pick(VERDICTS)}</div>${o.note?`<p>${o.note}</p>`:''}
+<h3>Overthinking level</h3>${meter(pick(["Mild spiral","Whiteboard purchased","Red string deployed","NASA has been notified"]),o.level||rnd(55,99))}</article>`}
+let timer,ac,sound=true;
+function audio(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}ac=new C()}if(ac.state!='running')ac.resume().catch(()=>{});return ac}
+function tone(f,len,type='square',vol=.08,wait=0){if(!sound||!audio())return;const t=ac.currentTime+wait,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+len)}
+['touchend','click','keydown'].forEach(n=>document.addEventListener(n,()=>{if(sound)audio()},true));
+document.addEventListener('input',e=>{if(e.target.matches('textarea,input:not([type=checkbox])'))tone(rnd(1300,1900),.03,'square',.06)});
+$('#snd').onclick=e=>{sound=!sound;e.target.textContent='Sound: '+(sound?'on':'off');e.target.setAttribute('aria-pressed',sound);tone(880,.12)};
+function run(fn){clearInterval(timer);let p=0;const msgs=["Enhancing screenshot","Cross-referencing emojis","Waking the council","Interrogating the full stop","Consulting satellite"];
+const o=$('#out');timer=setInterval(()=>{p+=10;tone(300+p*7,.09);o.innerHTML=`<div class="paper tw">${msgs[(p/20|0)%5]}…${meter("Analysis",Math.min(p,99))}</div>`;if(p>=100){clearInterval(timer);[523,659,1047].forEach((f,i)=>tone(f,.25,'triangle',.18,i*.11));o.innerHTML=fn();o.scrollIntoView({behavior:'smooth'})}},170)}
+const checks=(n,a)=>a.map((x,i)=>`<label class="c"><input type="checkbox" name="${n}" value="${i}">${x}</label>`).join('');
+const picked=n=>[...document.querySelectorAll(`[name=${n}]:checked`)].map(e=>+e.value);
+const head=(t,d)=>`<h2>${t}</h2><p>${d}</p>`;
+function need(id){const v=$('#'+id).value.trim();if(!v){$('#'+id).focus();$('#out').innerHTML='<p class="warn">No evidence submitted. Type something first. The lab cannot overthink a vacuum (yet).</p>'}return v}
+const form=(t,d,ph,btn)=>head(t,d)+`<textarea id="t" placeholder="${ph}" aria-label="${t}"></textarea><button class="go" id="go">${btn}</button>`;
+const SIG=["Starts conversations","Remembers small details","Teases you","Replies fast","Finds reasons to spend time with you","Compliments you","Is equally nice to everyone","Said “bro”"];
+const HOT=["Texted first","Sent long replies","Laughed at a terrible joke","Asked about your day","Suggested meeting"],COLD=["Left you on seen","Replied “k”","Cancelled plans","Took 9 hours","Mentioned how great friends are"];
+const TABS=[
+["What did she mean?",()=>{$('#box').innerHTML=form("What did she mean?","Paste the message. Our scientists will take it far too seriously.","hmm okay.","Decode message");$('#go').onclick=()=>{const v=need('t');v&&run(()=>report("Linguistic autopsy",v))}}],
+["Why did she do that?",()=>{$('#box').innerHTML=form("Why did she do that?","Describe the incident. A criminal investigation will be opened (no crime occurred).","She borrowed my pen and returned a different pen.","Open investigation");$('#go').onclick=()=>{const v=need('t');v&&run(()=>report("The State vs. One Ordinary Moment",v,{ev:["Motive: unknown","Weapon: eye contact (alleged)","Suspect’s alibi: living her life"]}))}}],
+["Flirting or existing?",()=>{$('#box').innerHTML=head("Flirting or just existing?","Tick what actually happened. Wishful ticking is perjury.")+checks('s',SIG)+'<br><button class="go" id="go">Run the flirtometer</button>';
+$('#go').onclick=()=>{const s=picked('s'),has=i=>s.includes(i);const w=[1+[0,1,3,4,5].filter(has).length*2-(has(6)?3:0)-(has(7)?5:0),3+(has(6)?5:0)+(has(7)?5:0)+(has(3)?1:0),1+(has(2)?6:0),s.length?2:12].map(x=>Math.max(x,1));const sum=w.reduce((a,b)=>a+b),n=["Flirting","Friendliness","Teasing","Absolutely nothing"],pc=w.map(x=>Math.round(x/sum*100));const top=n[pc.indexOf(Math.max(...pc))];
+run(()=>report("Flirtometer results","",{ev:s.length?s.map(i=>SIG[i]):["No behaviour selected. She is simply existing."],ex:["Leading theory: "+top,"Kindness is not a contract","One signal proves nothing. Patterns plus her actual words do better"],probs:n.map((x,i)=>[x,pc[i]])}))}}],
+["Mixed signals lab",()=>{$('#box').innerHTML=head("Mixed signals laboratory","Load both chambers and watch science give up.")+`<div class="cols"><div><h3>Warm</h3>${checks('h',HOT)}</div><div><h3>Cold</h3>${checks('k',COLD)}</div></div><input id="t" placeholder="Extra contradiction (optional)" aria-label="Extra contradiction"><button class="go" id="go">Collide signals</button>`;
+$('#go').onclick=()=>{const h=picked('h').map(i=>HOT[i]),k=picked('k').map(i=>COLD[i]);run(()=>report("Reactor meltdown report",$('#t').value,{ev:[...h.map(x=>"Warm: "+x),...k.map(x=>"Cold: "+x),`Net reading: ${h.length} warm vs ${k.length} cold. The machine is sweating`],ex:["She likes you and has a schedule","She is friendly and has a phone she sometimes ignores","Mixed signals are often just one person having a mixed week","If it keeps confusing you, ask her directly"],probs:[["Conclusion reached",0],["Scientist resigns",rnd(70,99)],["More data required",100]],verdict:"Insufficient data. Consult the council."}))}}],
+["Overthinking simulator",()=>{$('#box').innerHTML=form("Overthinking simulator","One innocent message becomes a 47-page investigation.","Good night.","Generate all 47 pages");$('#go').onclick=()=>{const v=need('t');v&&run(()=>{const words=v.split(/\s+/);let pg=1;
+const T=["The suspicious placement of “W”","Why “W” and not literally any other word?","What the silence after “W” is hiding","A council member weeps over “W”","Historical precedents for “W”","“W” read backwards, for some reason","Astrological implications of “W”","Expert testimony: your friend, on “W”"];
+const show=()=>{const w=esc(words[(pg-1)%words.length]);$('#pg').innerHTML=pg==47?`<h2>Page 47: Final conclusion</h2><p>After 46 pages, the message means: “${esc(v.slice(0,200))}”</p><div class="stamp tw">${VERDICTS[4]}</div>`:`<h2>Page ${pg} of 47</h2><h3>${T[(pg-1)%8].replace('“W”',()=>'“'+w+'”')}</h3><p>${EVID[pg%EVID.length]}. Analysts propose that ${EXPL[pg*3%8].toLowerCase()}. This was rejected for being too reasonable. ${redact()}</p>`;meterEl()};
+const meterEl=()=>$('#lv').innerHTML=meter("Overthinking level",Math.round(pg/47*100));
+setTimeout(()=>{const go=n=>{pg=Math.max(1,Math.min(47,n));show()};$('#prev').onclick=()=>go(pg-1);$('#next').onclick=()=>go(pg+1);$('#end').onclick=()=>go(47);show()});
+return report("Executive summary",v,{level:100})+`<article class="paper"><div id="pg"></div><div id="lv"></div><button id="prev">Previous page</button> <button id="next">Next page</button> <button id="end">Skip to conclusion</button></article>`})}}]];
+function open(i){clearInterval(timer);$('#out').innerHTML='';[...$('#nav').children].forEach((b,j)=>b.setAttribute('aria-selected',i==j));TABS[i][1]()}
+TABS.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t[0];b.role='tab';b.onclick=()=>open(i);$('#nav').append(b)});open(0);
+</script>
+</html>
